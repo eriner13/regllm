@@ -166,14 +166,20 @@ class RecordIndex:
     Trainers pass rows back to reward code in different ways: some keep the
     ``info`` column, some keep only the prompt. The index resolves, in order,
     the full record JSON in ``info``, then the record id, then the prompt text.
+    Prompt-only lookups raise if matching records have different references or
+    citations; pass ``info["record_id"]`` to disambiguate.
     """
 
     def __init__(self, records: Iterable[Record]):
         self.by_id: dict[str, Record] = {}
         self.by_prompt: dict[str, Record] = {}
+        self._ambiguous_prompts: set[str] = set()
         for record in records:
             self.by_id[record.id] = record
-            self.by_prompt.setdefault(record.prompt.strip(), record)
+            prompt = record.prompt.strip()
+            first = self.by_prompt.setdefault(prompt, record)
+            if first.reference != record.reference or first.citations != record.citations:
+                self._ambiguous_prompts.add(prompt)
 
     def __len__(self) -> int:
         return len(self.by_id)
@@ -191,6 +197,8 @@ class RecordIndex:
             if rid in self.by_id:
                 return self.by_id[rid]
         text = _prompt_text(prompt).strip()
+        if text in self._ambiguous_prompts:
+            raise KeyError("prompt matches more than one record; info must carry the record_id")
         if text in self.by_prompt:
             return self.by_prompt[text]
         raise KeyError("cannot find the regllm record for this rollout (no info, id or prompt)")

@@ -28,6 +28,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- RecordIndex raises instead of picking the first record when a prompt matches records with different answers (#317).
 - `regllm build --records-from` rejects `--llm-model`, `--llm-max-failures` and `--closed-book` instead of silently ignoring them (#310).
 - A crosswalk file with an unknown key, such as a misspelt source_hash, is rejected instead of the key being ignored (#311).
 - A repeated --articles option keeps every value instead of only the last one (#302).

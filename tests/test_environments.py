@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -156,3 +157,48 @@ def test_record_index_does_not_resolve_a_single_system_message_prompt():
 
     with pytest.raises(KeyError):
         index.resolve(prompt={"role": "system", "content": record.prompt})
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"reference": "A different answer."},
+        {
+            "citations": ["Rule B"],
+            "provenance": {"Rule B": "sha256:" + "b" * 64},
+        },
+        {
+            "reference": "A different answer.",
+            "citations": ["Rule B"],
+            "provenance": {"Rule B": "sha256:" + "b" * 64},
+        },
+    ],
+)
+def test_record_index_rejects_ambiguous_prompt_but_resolves_info(changes):
+    first = _rec()
+    second = replace(first, id="r2", **changes)
+    index = RecordIndex([first, second])
+    for prompt in (first.prompt, f"  {first.prompt}  ", first.messages):
+        with pytest.raises(KeyError, match=r"prompt matches more than one record.*info.*record_id"):
+            index.resolve(prompt=prompt)
+    for record in (first, second):
+        assert index.resolve(info={"record_id": record.id}, prompt=first.prompt) == record
+        assert index.resolve(info=record_info(record), prompt=first.prompt) == record
+        assert index.resolve(info=json.dumps(record_info(record)), prompt=first.prompt) == record
+
+
+def test_record_index_resolves_equivalent_records_by_prompt():
+    first = _rec()
+    second = replace(first, id="r2")
+    index = RecordIndex([first, second])
+    assert index.resolve(prompt=first.prompt) == first
+    assert index.resolve(info={"record_id": second.id}) == second
+
+
+def test_record_index_keeps_prompt_ambiguous_after_equivalent_record():
+    first = _rec()
+    second = replace(first, id="r2", reference="A different answer.")
+    third = replace(first, id="r3")
+    index = RecordIndex([first, second, third])
+    with pytest.raises(KeyError, match="prompt matches more than one record"):
+        index.resolve(prompt=first.prompt)

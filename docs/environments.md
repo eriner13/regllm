@@ -91,7 +91,9 @@ python -c "import verifiers as vf; print(vf.load_environment('regllm-env', recor
 
 - The dataset has columns `prompt` (the record's messages), `question`,
   `answer` (the reference), `task` and `info` (`record_id`, `citations`,
-  `split` and the record JSON).
+  `split` and the record JSON). Keep `info` with each rollout. If records share
+  a prompt but have different reference answers or citations, a prompt-only
+  lookup raises `KeyError`; include `record_id` in `info` to select the right record.
 - `eval_dataset` is the `eval` split.
 - The rubric weights `regllm_score` at 1. It logs `citation`, `grounding` and
   `verdict` as zero-weight metrics. `verdict` is 0 for tasks without a Yes/No
