@@ -5,8 +5,10 @@ from pathlib import Path
 
 import pytest
 
+from regllm.checks import run_checks
 from regllm.cli import main
 from regllm.errors import EmptyOutputError, SchemaError, SourceError
+from regllm.graders import verdict_score
 from regllm.pipeline import BuildConfig, build
 from regllm.records_source import JsonlRecordSource
 from regllm.schema import read_records, write_jsonl
@@ -27,21 +29,25 @@ def test_external_build_skips_generators(examples_dir, tmp_path, monkeypatch):
         tmp_path,
         record_source=JsonlRecordSource(FIXTURES),
     )
-    original = read_records(FIXTURES / "reviews.jsonl")
+    original = [
+        (path.name, record)
+        for path in sorted(FIXTURES.glob("*.jsonl"))
+        for record in read_records(path)
+    ]
     loaded = read_records(tmp_path / "records.jsonl")
-    assert [r.id for r in loaded] == [r.id for r in original]
+    assert [r.id for r in loaded] == [r.id for _, r in original]
     assert {r.split for r in loaded} == {"train", "eval"}
     assert result.report.total == len(original)
     assert not result.report.failed
     assert result.llm_report is None
     by_id = {p.citation: p for p in result.provisions}
-    for record, before in zip(loaded, original, strict=True):
+    for record, (filename, before) in zip(loaded, original, strict=True):
         assert record.provenance == before.provenance
         assert record.messages == before.messages
         assert record.generator == before.generator
         assert record.metadata["case_id"] == before.metadata["case_id"]
         assert record.metadata["origin"]["type"] == "external"
-        assert record.metadata["origin"]["source"].endswith("reviews.jsonl")
+        assert record.metadata["origin"]["source"].endswith(filename)
         assert record.metadata["position"] == by_id[record.citations[0]].position
 
 
@@ -50,8 +56,54 @@ def test_cli_external_build(examples_dir, tmp_path, capsys):
         main(["build", str(examples_dir), "--records-from", str(FIXTURES), "-o", str(tmp_path)])
         == 0
     )
-    assert "2 kept, 0 rejected" in capsys.readouterr().out
+    assert "5 kept, 0 rejected" in capsys.readouterr().out
     assert main(["validate", str(tmp_path)]) == 0
+
+    original = read_records(FIXTURES / "call-transcripts.jsonl")
+    loaded = read_records(tmp_path / "records.jsonl")
+    calls = {r.id: r for r in loaded if r.metadata.get("origin_system") == "voicegate"}
+    assert set(calls) == {"synthetic-call-001", "synthetic-call-002", "synthetic-call-003"}
+    assert len(original) == 3
+    by_id = {p.citation: p for p in LocalTextAdapter(examples_dir).provisions()}
+    for before in original:
+        record = calls[before.id]
+        assert record.task == "compliance_check"
+        assert record.messages == before.messages
+        assert record.reference == before.reference
+        assert record.generator == before.generator == "llm:openai"
+        assert record.metadata["synthetic"] is True
+        assert record.metadata["labels"] == ["yes", "no"]
+        expected = before.metadata["expected_label"]
+        assert record.metadata["expected_label"] == expected
+        assert verdict_score(record, record.reference) == 1.0
+        assert verdict_score(record, "No." if expected == "yes" else "Yes.") == 0.0
+        assert record.metadata["origin"]["type"] == "external"
+        assert record.metadata["origin"]["source"].endswith("call-transcripts.jsonl")
+        assert record.provenance == {c: by_id[c].content_hash for c in record.citations}
+    assert {r.metadata["expected_label"] for r in calls.values()} == {"yes", "no"}
+    assert {r.split for r in calls.values()} == {"train", "eval"}
+    train_citations = {c for r in loaded if r.split == "train" for c in r.citations}
+    eval_citations = {c for r in loaded if r.split == "eval" for c in r.citations}
+    assert not train_citations & eval_citations
+
+
+def test_call_transcripts_use_existing_grounding_checks(examples_dir):
+    records = read_records(FIXTURES / "call-transcripts.jsonl")
+    provisions = list(LocalTextAdapter(examples_dir).provisions())
+    report = run_checks(records, provisions)
+    assert report.grounding_thresholds == {"template": 0.6, "llm": 0.3, "human": 0.0}
+    assert len(report.passed) == 3
+    assert not report.failed
+
+    ungrounded = deepcopy(records[0])
+    ungrounded.reference = "Yes. Astronauts explore distant galaxies."
+    report = run_checks([ungrounded], provisions)
+    assert not report.passed
+    assert report.failure_counts() == {"grounded": 1}
+
+    stricter = run_checks(records, provisions, grounding_thresholds={"llm": 1.0})
+    assert not stricter.passed
+    assert stricter.failure_counts() == {"grounded": 3}
 
 
 def test_unknown_external_citation_is_clear(examples_dir, tmp_path, capsys):
@@ -96,7 +148,13 @@ def test_external_metadata_splits(examples_dir, split_by):
         record_source=JsonlRecordSource(FIXTURES),
     )
     assert {r.split for r in result.records} == {"train", "eval"}
-    assert {r.metadata["timestamp"] for r in result.records} == {"2024-01-01", "2025-01-01"}
+    assert {r.metadata["timestamp"] for r in result.records} == {
+        "2024-01-01",
+        "2025-01-01",
+        "2026-01-10",
+        "2026-01-11",
+        "2026-01-12",
+    }
 
 
 def test_record_source_invalid_inputs(tmp_path):

@@ -85,6 +85,42 @@ is `iter_records() -> Iterable[Record]`, and pass it as
 identified records; build adds `metadata.origin = {"type": "external"}` when
 that key is absent.
 
+#### Call transcripts
+
+The Voicegate-style fixture
+`tests/fixtures/external/call-transcripts.jsonl` contains three deliberately
+fictional call records. Each has `task: compliance_check`, a plain-text
+transcript with `Speaker 0:` and `Speaker 1:` turns in the final user message,
+a question, a reference starting with `Yes` or `No`, and metadata containing
+`origin_system: voicegate`, `labels: ["yes", "no"]` and the expected label.
+Each citation and provenance hash comes from `examples/corpus`.
+
+Run the external-record build above and validate the result:
+
+```bash
+regllm validate out
+```
+
+The directory includes two review records as well as the three calls; the
+example build keeps all five and assigns splits by citation. The call records
+test factual questions about the transcript, including whether a downside was
+disclosed before a recommendation; they are not legal determinations.
+
+These AI-authored fixtures use `generator: llm:openai` to identify the provider
+(the exact model was not recorded) and apply the existing LLM grounding
+threshold of 0.3. A genuinely
+human-authored synthetic reference may use `human:synthetic`. The grounding
+heuristic checks the reference against the cited provision, not the transcript
+in the prompt. All three fixtures pass the default checks with no changes to
+validation; a stricter threshold can reject a correct reference that includes
+case-specific facts not present in the provision. Do not change the threshold
+or generator label merely to make a record pass.
+
+Public fixtures must be entirely synthetic. Never use a real call or complaint
+in this repository. Use actual transcripts only inside the firm, with its
+opt-in and after redaction; do not commit them or send them to an external
+service.
+
 ### Explicit compliance verdicts
 
 A `compliance_check` can optionally declare a vocabulary and the expected label
