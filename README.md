@@ -51,10 +51,37 @@ flowchart LR
 
 ## Use it from Claude Code or Codex
 
-You don't need to learn the commands. Open this repository in Claude Code or
-Codex and ask in plain words. For example:
+You don't need to open a regllm checkout or learn the commands. First install
+the local CLI and make sure it is on your agent's PATH:
 
-> Run `make try` in this repository, then explain in plain words what each
+```sh
+uv tool install git+https://github.com/esploro-group/regllm
+```
+
+Install the plugin directly from this repository in Claude Code:
+
+```sh
+claude plugin marketplace add esploro-group/regllm
+claude plugin install regllm@regllm
+```
+
+Or in Codex CLI:
+
+```sh
+codex plugin marketplace add esploro-group/regllm
+codex plugin add regllm@regllm
+```
+
+Start a new session. The plugin includes `regllm-build`, `regllm-export` and
+`regllm-eval` skills. In Claude Code, run `/regllm:doctor` to build and score
+a bundled synthetic example offline, even from an empty folder. Codex can use
+the same three skills; the doctor slash command is for Claude Code.
+
+No MCP server or external registry is needed. These instructions add the
+repository's own plugin catalog, not an external marketplace listing.
+Ask the agent in plain words. For example:
+
+> If a regllm checkout is available, run `make try` in it, then explain in plain words what each
 > step did and what the scores in the last table mean.
 
 > Here are regulation files we downloaded ourselves, in `./our-rules`. Turn

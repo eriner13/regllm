@@ -1,0 +1,11 @@
+{
+  "name": "regllm",
+  "description": "Prepare source-traceable training and test data from regulation and score answers locally. Does not train or host models or judge legal correctness.",
+  "author": {
+    "name": "Esploro Group"
+  },
+  "homepage": "https://github.com/esploro-group/regllm",
+  "repository": "https://github.com/esploro-group/regllm",
+  "license": "MIT",
+  "keywords": ["fine-tuning", "evaluation", "regulation"]
+}

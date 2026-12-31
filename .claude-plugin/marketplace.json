@@ -1,0 +1,16 @@
+{
+  "name": "regllm",
+  "description": "Install the regllm agent plugin directly from this repository.",
+  "owner": {
+    "name": "Esploro Group"
+  },
+  "plugins": [
+    {
+      "name": "regllm",
+      "source": "./",
+      "description": "Build and export source-traceable regulation records and evaluate predictions locally; no model training or hosting.",
+      "category": "data-science",
+      "tags": ["fine-tuning", "evaluation", "regulation"]
+    }
+  ]
+}

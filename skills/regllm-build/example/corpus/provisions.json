@@ -1,0 +1,26 @@
+[
+  {
+    "jurisdiction": "DEMO",
+    "regulator": "Fictional Training Office",
+    "instrument": "Synthetic Example Rules",
+    "provision_id": "DEMO 1",
+    "title": "Receipt requirement",
+    "text": "A training office shall issue a blue receipt for each completed sample exercise.",
+    "source_url": "https://example.invalid/demo/1",
+    "source_licence": "Synthetic fixture written for regllm; MIT",
+    "position": "ships",
+    "retrieved_at": "2026-01-01"
+  },
+  {
+    "jurisdiction": "DEMO",
+    "regulator": "Fictional Training Office",
+    "instrument": "Synthetic Example Rules",
+    "provision_id": "DEMO 2",
+    "title": "Record retention",
+    "text": "A training office shall retain each sample exercise receipt for seven fictional days.",
+    "source_url": "https://example.invalid/demo/2",
+    "source_licence": "Synthetic fixture written for regllm; MIT",
+    "position": "ships",
+    "retrieved_at": "2026-01-01"
+  }
+]
